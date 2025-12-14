@@ -1,0 +1,117 @@
+this is my first project and this project needs:
+
+1.nodemcu(esp-12e)
+2.mtq-135 gas sensor
+3.IR sensor
+4.jumper wires
+5. A small bread board
+and this is the code copy it:
+
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266mDNS.h>
+
+// ===== ACCESS POINT DETAILS =====
+const char* AP_SSID = "Clean";
+const char* AP_PASSWORD = "12345678";
+
+// ===== WEB SERVER =====
+ESP8266WebServer server(80);
+
+// ===== PIN DEFINITIONS =====
+const int IR_PIN = D5;  // IR sensor
+const int GAS_AO = A0;  // MQ-135 analog
+const int GAS_DO = D6;  // MQ-135 digital
+
+// ===== VARIABLES =====
+int peopleCount = 0;
+int lastIrValue = -1;
+int gasAO = 0;
+int gasDO = 0;
+
+// ===== WEB PAGE =====
+void handleRoot() {
+
+  String status;
+  String color;
+
+  if (peopleCount < 10 && gasAO < 200) {
+    status = "CLEAN";
+    color = "green";
+  } else if (peopleCount <= 20 && gasAO <= 300) {
+    status = "NEEDS CLEANING SOON";
+    color = "orange";
+  } else {
+    status = "DIRTY - CLEAN IMMEDIATELY";
+    color = "red";
+  }
+
+  String page =
+    "<!DOCTYPE html><html><head>"
+    "<meta http-equiv='refresh' content='2'>"
+    "<style>"
+    "body{font-family:Arial;text-align:center;background:#f2f2f2;}"
+    ".card{background:white;width:360px;margin:40px auto;padding:20px;"
+    "border-radius:10px;box-shadow:0 0 10px #aaa;}"
+    "</style></head><body>";
+
+  page += "<div class='card'>";
+  page += "<h2>Washroom Cleanliness Monitor</h2>";
+  page += "<p><b>Access:</b> clean.local</p>";
+  page += "<hr>";
+  page += "<p><b>People Count:</b> " + String(peopleCount) + "</p>";
+  page += "<p><b>Gas AO Value:</b> " + String(gasAO) + "</p>";
+  page += "<p><b>Gas Status:</b> ";
+  page += (gasDO == LOW ? "SMELL DETECTED" : "NORMAL");
+  page += "</p>";
+  page += "<h3 style='color:" + color + ";'>" + status + "</h3>";
+  page += "</div></body></html>";
+
+  server.send(200, "text/html", page);
+}
+
+// ===== SETUP =====
+void setup() {
+
+  pinMode(IR_PIN, INPUT);
+  pinMode(GAS_DO, INPUT);
+
+  // ---- START AP MODE ----
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(AP_SSID, AP_PASSWORD);
+
+  // ---- START mDNS ----
+  MDNS.begin("clean");  // clean.local
+
+  // ---- START WEB SERVER ----
+  server.on("/", handleRoot);
+  server.begin();
+}
+
+// ===== LOOP =====
+void loop() {
+
+  // ---- IR COUNTING ----
+  int irValue = digitalRead(IR_PIN);
+  if (lastIrValue != -1) {
+    if (lastIrValue == LOW && irValue == HIGH) {
+      peopleCount++;
+    }
+  }
+  lastIrValue = irValue;
+
+  // ---- GAS SENSOR ----
+  gasAO = analogRead(GAS_AO);
+  gasDO = digitalRead(GAS_DO);
+
+  MDNS.update();
+  server.handleClient();
+  delay(200);
+}
+
+
+
+
+
+after copy , go to this video👇:
+(video link)
